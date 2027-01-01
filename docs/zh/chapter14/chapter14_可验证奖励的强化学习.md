@@ -1,8 +1,6 @@
 # 第 14 章 可验证奖励的强化学习
 
-上一章讨论的 RLHF（Reinforcement Learning from Human Feedback）虽是指令对齐的关键，却受限于人工标注昂贵、噪声高与过优化（Goodhart's Law）。
-
-本章转向 **OpenAI o1** 与 **DeepSeek-R1** 等推理模型背后的核心范式——**RLVR（Reinforcement Learning from Verifiable Rewards，基于可验证奖励的强化学习）**。
+上一章讨论的 RLHF 虽是指令对齐的关键，却受限于人工标注昂贵、噪声高与过优化（Goodhart's Law）。本章转向 **OpenAI o1** 与 **DeepSeek-R1** 等推理模型背后的核心范式——**RLVR（基于可验证奖励的强化学习）**。
 
 ## 1 本章学习目标
 
@@ -48,7 +46,7 @@ $$
 
 > **核心结论（RLVR 的本质）**：在对错可自动判定的任务中绕过人类偏好，直接用形式化验证机制提供高信噪比、可扩展的奖励信号。
 
-**传统 RLHF vs RLVR（可验证奖励强化学习）对比**
+**传统 RLHF vs RLVR（可验证奖励强化学习）**
 
 | 对比维度 | 传统 RLHF | RLVR（可验证奖励） |
 | --- | --- | --- |
@@ -66,18 +64,18 @@ $$
 
 **策略优化演进脉络：Policy Gradient → TRPO → PPO**
 
-给定参数化策略 $\pi_\theta(a \mid s)$，强化学习的目标是最大化期望回报：
+给定参数化策略 $\pi_\theta(a \mid s)$ ，强化学习的目标是最大化期望回报：
 
 $$
 J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[R(\tau)\right]
 $$
 
-其中轨迹 $\tau = (s_1, a_1, \dots, s_T, a_T, s_{T+1})$，折扣总回报 $R(\tau) = \sum_{t=1}^T \gamma^{t-1} r_t$。
+其中轨迹 $\tau = (s_1, a_1, \dots, s_T, a_T, s_{T+1})$ ，折扣总回报 $R(\tau) = \sum_{t=1}^T \gamma^{t-1} r_t$ 。
 
 - **Policy Gradient（REINFORCE）**：利用似然比技巧，先写出轨迹层面的策略梯度：
 
 $$
-\nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[R(\tau) \nabla_\theta \log \pi_\theta(\tau)\right]
+\nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\left[R(\tau) \nabla_\theta \log \pi_\theta(\tau)\right]
 $$
 
 轨迹概率分解为 $\pi_\theta(\tau) = p(s_1) \prod_{t=1}^T \pi_\theta(a_t \mid s_t) p(s_{t+1} \mid s_t, a_t)$。
@@ -87,8 +85,8 @@ $$
 $$
 \begin{aligned}
 \nabla_\theta J(\theta)
-&= \mathbb{E}_{\tau \sim \pi_\theta}\!\left[R(\tau)\sum_{t=1}^T \nabla_\theta \log \pi_\theta(a_t \mid s_t)\right] \\
-&= \mathbb{E}_{\tau \sim \pi_\theta}\!\left[\sum_{t=1}^T \gamma^{t-1} G_t \nabla_\theta \log \pi_\theta(a_t \mid s_t)\right]
+&= \mathbb{E}_{\tau \sim \pi_\theta}\left[R(\tau)\sum_{t=1}^T \nabla_\theta \log \pi_\theta(a_t \mid s_t)\right] \\
+&= \mathbb{E}_{\tau \sim \pi_\theta}\left[\sum_{t=1}^T \gamma^{t-1} G_t \nabla_\theta \log \pi_\theta(a_t \mid s_t)\right]
 \end{aligned}
 $$
 
@@ -97,9 +95,9 @@ $$
 - **TRPO**：引入显式 KL 散度硬约束，限制每次更新的新旧策略偏差，从而在理论上保证单调改进：
 
 $$
-\max_\theta \quad \mathbb{E}_{s,a \sim \pi_{\theta_{\text{old}}}}\!\left[\frac{\pi_\theta(a \mid s)}{\pi_{\theta_{\text{old}}}(a \mid s)} A^{\pi_{\theta_{\text{old}}}}(s,a)\right]
+\max_\theta \quad \mathbb{E}_{s,a \sim \pi_{\theta_{\text{old}}}}\left[\frac{\pi_\theta(a \mid s)}{\pi_{\theta_{\text{old}}}(a \mid s)} A^{\pi_{\theta_{\text{old}}}}(s,a)\right]
 \quad \text{s.t.} \quad
-\mathbb{E}_s\!\left[D_{\text{KL}}\!\left(\pi_{\theta_{\text{old}}}(\cdot \mid s) \,\|\, \pi_\theta(\cdot \mid s)\right)\right] \le \delta
+\mathbb{E}_s\left[D_{\text{KL}}\left(\pi_{\theta_{\text{old}}}(\cdot \mid s) \,\|\, \pi_\theta(\cdot \mid s)\right)\right] \le \delta
 $$
 
 但其求解依赖共轭梯度与二阶近似，计算和显存开销过大，难以扩展至大语言模型。
@@ -107,21 +105,15 @@ $$
 - **PPO**：定义新旧策略概率比 $r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_{\text{old}}}(a_t \mid s_t)}$，用裁剪代理目标近似 TRPO 的小步更新（工程中梯度下降最小化其相反数 $-\mathcal{L}^{\text{CLIP}}(\theta)$）：
 
 $$
-\mathcal{L}^{\text{CLIP}}(\theta) = \mathbb{E}_t\!\left[\min\!\Big(r_t(\theta)\hat{A}_t,\ \text{clip}\big(r_t(\theta), 1-\epsilon, 1+\epsilon\big)\hat{A}_t\Big)\right]
+\mathcal{L}^{\text{CLIP}}(\theta) = \mathbb{E}_t\left[\min\Big(r_t(\theta)\hat{A}_t,\ \text{clip}\big(r_t(\theta), 1-\epsilon, 1+\epsilon\big)\hat{A}_t\Big)\right]
 $$
 
-裁剪配合外层 $\min$ 起到“只拦激进更新、不拦纠偏更新”的作用（$\epsilon$ 常取 $0.1\sim 0.2$）：
+裁剪配合外层 $\min$ 起到“只拦激进更新、不拦纠偏更新”的作用（ $\epsilon$ 常取 $0.1\sim 0.2$ ）：
 
-- 当 $\hat{A}_t > 0$（好动作）时，若 $r_t > 1+\epsilon$ 则被截断，防止单步过度推高概率；但若 $r_t < 1-\epsilon$，未裁剪项更小，梯度仍会将其拉回。
+- 当 $\hat{A}_t > 0$（好动作）时，若 $r_t > 1+\epsilon$ 则被截断，防止单步过度推高概率；但若 $r_t < 1-\epsilon$ ，未裁剪项更小，梯度仍会将其拉回。
 - 当 $\hat{A}_t < 0$（坏动作）时，若 $r_t < 1-\epsilon$ 则被截断，防止惩罚过猛；反之则保留梯度继续抑制。
 
-**三者演进对比**
 
-| 方法 | 核心思想 | 更新步长约束 | 实现难度 | LLM 适用性 |
-| --- | --- | --- | --- | --- |
-| **Policy Gradient** | 直接梯度上升 | 否 | 简单 | 差（高方差、易崩塌） |
-| **TRPO** | KL 散度硬约束 | 是（硬约束） | 极高 | 差（二阶计算开销大） |
-| **PPO** | 概率比裁剪近似 | 是（软约束） | 中等 | 好（RLHF 主流基线） |
 
 **PPO 在 LLM 中的完整训练闭环**
 
@@ -133,16 +125,14 @@ $$
 图 1 展示的在线训练闭环包含三个核心环节：
 
 - **① 采样与打分**：旧策略 $\pi_{\theta_{\text{old}}}^{\text{RL}}$ 按查询 $x$ 自回归生成回复 $y$（状态 $s_t=(x, y_{<t})$，动作 $a_t=y_t$）；奖励模型打分 $r(x,y)$，冻结的 **SFT 参考模型 $\pi^{\text{SFT}}$** 计算逐 token KL 惩罚并与之叠加形成每步奖励 $r(s_t, a_t)$；价值模型 $V_\phi(s_t)$ 估计当前状态未来回报。
-- **② 优势估计与缓存**：由时序差分误差 $\delta_t = r(s_t, a_t) + \gamma V(s_{t+1}) - V(s_t)$ 计算广义优势估计（GAE）$\hat{A}(s_t, a_t) = \sum_{l}(\gamma\lambda)^l \delta_{t+l}$ 与回报目标 $\hat{R}_t = \hat{A}(s_t, a_t) + V(s_t)$，连同旧概率存入 Experience Buffer。
+- **② 优势估计与缓存**：由时序差分误差 $\delta_t = r(s_t, a_t) + \gamma V(s_{t+1}) - V(s_t)$ 计算广义优势估计（GAE）$\hat{A}(s_t, a_t) = \sum_{l}(\gamma\lambda)^l \delta_{t+l}$ 与回报目标 $\hat{R}_t = \hat{A}(s_t, a_t) + V(s_t)$ ，连同旧概率存入 Experience Buffer。
 - **③ 联合更新**：从 Buffer 采样 mini-batch，同时最小化三项损失——策略裁剪损失 $-\mathcal{L}^{\text{CLIP}}(\theta)$（决定优化方向）、预训练数据 $x'$ 上的 LM Loss（防止语言能力遗忘）和价值回归 MSE Loss（校准 $V_\phi$），更新后替换 $\pi_{\theta_{\text{old}}}^{\text{RL}}$ 进入下一轮采样。
 
 **理论简洁与工程陷阱**
 
 OpenAI 的 [PPO 文档](https://spinningup.openai.com/en/latest/algorithms/ppo.html) 伪代码看似简明（图 2），但工程落地布满调参陷阱。
 
-经典博客 [37 个 PPO 实现细节](https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/)（图 3）系统展示了各类细微变体对基准得分的显著影响。
-
-论文 [Implementation Matters in Deep Policy Gradients](https://arxiv.org/abs/2005.12729) 同样证实：奖励归一化、价值裁剪、优势白化等工程细节往往直接决定最终表现。
+经典博客 [37 个 PPO 实现细节](https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/)（图 3）系统展示了各类细微变体对基准得分的显著影响；论文 [Implementation Matters in Deep Policy Gradients](https://arxiv.org/abs/2005.12729) 同样证实：奖励归一化、价值裁剪、优势白化等工程细节往往直接决定最终表现。
 
 <div align="center">
   <img src="./images/14-1-ppo算法伪代码.png" alt="ppo算法伪代码" width="800">
@@ -407,7 +397,7 @@ $$
 \mathcal{J}_{\text{GRPO}}(\theta)
 &= \mathbb{E}_{q \sim P(Q),\, \{o_i\}_{i=1}^G \sim \pi_{\theta_{\text{old}}}(O \mid q)} \Bigg[
 \frac{1}{G} \sum_{i=1}^{G} \frac{1}{|o_i|} \sum_{t=1}^{|o_i|} \Bigg(
-\min\!\left(
+\min\\left(
 \frac{\pi_\theta(o_{i,t} \mid q, o_{i,<t})}{\pi_{\theta_{\text{old}}}(o_{i,t} \mid q, o_{i,<t})} \hat{A}_{i,t},\ 
 \text{clip}\!\left(\frac{\pi_\theta(o_{i,t} \mid q, o_{i,<t})}{\pi_{\theta_{\text{old}}}(o_{i,t} \mid q, o_{i,<t})}, 1-\epsilon, 1+\epsilon\right) \hat{A}_{i,t}
 \right) \\
@@ -421,12 +411,12 @@ $$
 1. **逐 token 无偏非负 KL 惩罚（Schulman $k_3$ 估计器）**：直接并入目标函数而非混入奖励塑形，无需对整个词表求和，仅凭采样 token 的概率比 $r = \pi_{\text{ref}} / \pi_\theta$ 即可高效计算：
 
 $$
-\mathbb{D}_{\text{KL}}\!\left(\pi_\theta \,\|\, \pi_{\text{ref}}\right)
+\mathbb{D}_{\text{KL}}\left(\pi_\theta \,\|\, \pi_{\text{ref}}\right)
 = \frac{\pi_{\text{ref}}(o_{i,t} \mid q, o_{i,<t})}{\pi_\theta(o_{i,t} \mid q, o_{i,<t})}
 - \log \frac{\pi_{\text{ref}}(o_{i,t} \mid q, o_{i,<t})}{\pi_\theta(o_{i,t} \mid q, o_{i,<t})} - 1
 $$
 
-由 $r - \log r - 1 \ge 0$ 保证逐点非负；同时在 $o_{i,t} \sim \pi_\theta$ 下取期望满足 $\mathbb{E}[r] = 1$，故期望严格等于 $D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$（无偏估计）。
+由 $r - \log r - 1 \ge 0$ 保证逐点非负；同时在 $o_{i,t} \sim \pi_\theta$ 下取期望满足 $\mathbb{E}[r] = 1$ ，故期望严格等于 $D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$（无偏估计）。
 
 2. **组内 z-score 相对优势**：对每个问题 $q$ 从旧策略 $\pi_{\theta_{\text{old}}}$ 采样 $G$ 条回复 $\{o_1,\dots,o_G\}$ 并打分 $r_i = R(q, o_i)$；在**结果监督（OS）**下整条回复所有 token 共享同一组内标准化优势：
 
@@ -440,7 +430,7 @@ $$
 
 **极简代码解读（基于 [nano-aha-moment](https://github.com/McGill-NLP/nano-aha-moment/blob/main/nano_r1_script.py)）**
 
-> **实现说明**：① 下方 `compute_pg_loss` 对应单步严格 on-policy 特例（$\mu = 1$ 且 $\pi_\theta = \pi_{\theta_{\text{old}}}$），此时重要性采样比恒为 $1$；若同一批 rollout 执行多步内循环更新（$\mu > 1$），则需缓存 `old_logps` 并显式加入 PPO 裁剪。② 该代码按 batch 有效回复 token 总数 `total_response_len` 归一化（token 级平均），而非原始 GRPO 公式中的逐序列 $\frac{1}{|o_i|}$ 平均（该差异与下节长度偏差直接相关）。
+> **实现说明**：① 下方 `compute_pg_loss` 对应单步严格 on-policy 特例（ $\mu = 1$ 且 $\pi_\theta = \pi_{\theta_{\text{old}}}$ ），此时重要性采样比恒为 $1$；若同一批 rollout 执行多步内循环更新（$\mu > 1$），则需缓存 `old_logps` 并显式加入 PPO 裁剪。② 该代码按 batch 有效回复 token 总数 `total_response_len` 归一化（token 级平均），而非原始 GRPO 公式中的逐序列 $\frac{1}{|o_i|}$ 平均（该差异与下节长度偏差直接相关）。
 
 **1. 策略梯度与 KL 损失（`compute_pg_loss`）**
 
@@ -682,9 +672,9 @@ Dr. GRPO 直接移除 $\frac{1}{|o_i|}$ 与 $\frac{1}{\text{std}}$（且原论�
 
 $$
 \mathcal{J}_{\text{Dr.GRPO}}(\theta)
-= \mathbb{E}_{q,\, \{o_i\}_{i=1}^G}\!\left[
+= \mathbb{E}_{q,\, \{o_i\}_{i=1}^G}\left[
 \frac{1}{G} \sum_{i=1}^{G} \sum_{t=1}^{|o_i|}
-\min\!\Big(r_{i,t}(\theta)\hat{A}_{i,t},\ \text{clip}\big(r_{i,t}(\theta), 1-\epsilon, 1+\epsilon\big)\hat{A}_{i,t}\Big)
+\min\Big(r_{i,t}(\theta)\hat{A}_{i,t},\ \text{clip}\big(r_{i,t}(\theta), 1-\epsilon, 1+\epsilon\big)\hat{A}_{i,t}\Big)
 \right]
 $$
 
@@ -692,7 +682,7 @@ $$
 
 如图 7 右图所示，该无偏修正有效遏制了错误回复的无效拉长，在相同甚至更高奖励下显著提升 token 效率。
 
-**GRPO 两大偏差与 Dr. GRPO 修正对照表**
+**GRPO 两大偏差与 Dr. GRPO 修正对照**
 
 | 偏差类型 | GRPO 原始归一化项 | 成因与负面影响 | Dr. GRPO 修正方式 |
 | --- | --- | --- | --- |
@@ -808,14 +798,6 @@ DeepSeek-R1 沿用 DeepSeekMath 验证有效的 GRPO 框架（图 9，详见 3.3
   <p><em>图 21. limr与其他模型的性能比较</em></p>
 </div>
 
-**推理模型训练路线对比**
-
-| 代表工作 | 训练范式 | 数据需求 | 核心优缺点 |
-| --- | --- | --- | --- |
-| **DeepSeek-R1-Zero** | Base + 纯 RL（GRPO + 规则奖励） | 仅需可验证推理题，无 SFT 冷启动 | 验证纯 RL 可涌现长思考与反思；但可读性差、语言混杂 |
-| **DeepSeek-R1** | 冷启动 SFT + 多阶段 RL + 800k SFT | 数千冷启动 CoT + 800k SFT（600k 推理 + 200k 非推理） | 性能媲美 o1，兼顾可读性与通用能力，可蒸馏；开销与复杂度高 |
-| **s1 / LIMO** | 强指令模型 + 小样本长 CoT SFT | 817–1,000 条精选长思维链 | 成本极低、实现简单；强依赖强基座（32B 佳，7B/3B 弱） |
-| **LIMR** | Base + 小样本 RLVR（PPO + 筛选） | 仅筛选 1,389 条样本（匹敌 8,523 条全量） | 7B 规模依然高效；依赖高质量样本筛选机制 |
 
 **不成功的尝试：PRM 与 MCTS**
 
@@ -853,13 +835,13 @@ $$
 \pi^*(y, z \mid x) = \frac{1}{Z} \pi_{\theta_i}(y, z \mid x) \exp\!\left(\frac{r(x, y, y^*)}{\tau}\right)
 $$
 
-其中配分函数 $Z = \sum_{y', z'} \pi_{\theta_i}(y', z' \mid x)\exp\!\left(\frac{r(x, y', y^*)}{\tau}\right)$。两边取对数即得最优性条件：
+其中配分函数 $Z = \sum_{y', z'} \pi_{\theta_i}(y', z' \mid x)\exp\!\left(\frac{r(x, y', y^*)}{\tau}\right)$ 。两边取对数即得最优性条件：
 
 $$
 r(x, y, y^*) - \tau \log Z = \tau \log \frac{\pi^*(y, z \mid x)}{\pi_{\theta_i}(y, z \mid x)}
 $$
 
-在线镜像下降（OMD）同样无需价值网络与概率比裁剪，而是直接从当前策略 $\pi_{\theta_i}$ 采样 $(y, z)$，最小化如下平方残差代理损失使 $\pi_\theta$ 逼近 $\pi^*$：
+在线镜像下降（OMD）同样无需价值网络与概率比裁剪，而是直接从当前策略 $\pi_{\theta_i}$ 采样 $(y, z)$ ，最小化如下平方残差代理损失使 $\pi_\theta$ 逼近 $\pi^*$：
 
 $$
 L(\theta) = \mathbb{E}_{(x,y^*) \sim \mathcal{D}} \left[
@@ -890,9 +872,9 @@ $$
 \end{cases}, \quad \lambda = 0.5 - \frac{\text{len}(i) - \text{min\_len}}{\text{max\_len} - \text{min\_len}}
 $$
 
-答对时鼓励简洁（$\lambda \in [-0.5, 0.5]$）；答错时绝不给正向奖励并对过长错答额外扣分（若组内回复等长即 $\text{max\_len}=\text{min\_len}$，则置为 0）。该项按权重叠加到总奖励中，避免模型为省 token 而牺牲正确率。
+答对时鼓励简洁（ $\lambda \in [-0.5, 0.5]$ ）；答错时绝不给正向奖励并对过长错答额外扣分（若组内回复等长即 $\text{max\_len}=\text{min\_len}$，则置为 0）。该项按权重叠加到总奖励中，避免模型为省 token 而牺牲正确率。
 
-**横向对比：PPO vs GRPO vs Dr. GRPO vs Kimi k1.5 OMD**
+**PPO vs GRPO vs Dr. GRPO vs Kimi k1.5 OMD**
 
 | 算法 | 价值网络与优势估计 | KL 正则形式 | 偏差修正与核心特点 |
 | --- | --- | --- | --- |
