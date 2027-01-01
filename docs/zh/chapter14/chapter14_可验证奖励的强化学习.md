@@ -67,7 +67,7 @@ $$
 给定参数化策略 $\pi_\theta(a \mid s)$ ，强化学习的目标是最大化期望回报：
 
 $$
-J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\!\left[R(\tau)\right]
+J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\left[R(\tau)\right]
 $$
 
 其中轨迹 $\tau = (s_1, a_1, \dots, s_T, a_T, s_{T+1})$ ，折扣总回报 $R(\tau) = \sum_{t=1}^T \gamma^{t-1} r_t$ 。
@@ -102,14 +102,14 @@ $$
 A^{\pi_{\text{old}}}(s,a)\right] \\
 \text{s.t.}\quad &
 \mathbb{E}_s\left[D_{\text{KL}}\left(
-\pi_{\text{old}}(\cdot \mid s) \,\Vert\, \pi_\theta(\cdot \mid s)
+\pi_{\text{old}}(\cdot \mid s) \Vert \pi_\theta(\cdot \mid s)
 \right)\right] \le \delta
 \end{aligned}
 $$
 
 但其求解依赖共轭梯度与二阶近似，计算和显存开销过大，难以扩展至大语言模型。
 
-- **PPO**：定义新旧策略概率比 $\rho_t(\theta) = \pi_\theta(a_t \mid s_t)/\pi_{\text{old}}(a_t \mid s_t)$，用裁剪代理目标近似 TRPO 的小步更新（工程中梯度下降最小化其相反数 $-\mathcal{L}^{\text{CLIP}}(\theta)$）：
+- **PPO**：定义新旧策略概率比 $\rho_t(\theta) = \pi_\theta(a_t \mid s_t)/\pi_{\text{old}}(a_t \mid s_t)$，用裁剪代理目标近似 TRPO 的小步更新（工程中梯度下降最小化其相反数 $-\mathcal{L}^{\text{CLIP}}(\theta)$ ）：
 
 $$
 \mathcal{L}^{\text{CLIP}}(\theta) = \mathbb{E}_t\left[\min\Big(\rho_t(\theta)\hat{A}_t,\ \text{clip}\big(\rho_t(\theta), 1-\epsilon, 1+\epsilon\big)\hat{A}_t\Big)\right]
@@ -131,9 +131,9 @@ $$
 
 图 1 展示的在线训练闭环包含三个核心环节：
 
-- **① 采样与打分**：旧策略 $\pi_{\theta_{\text{old}}}^{\text{RL}}$ 按查询 $x$ 自回归生成回复 $y$（状态 $s_t=(x, y_{<t})$，动作 $a_t=y_t$）；奖励模型打分 $r(x,y)$，冻结的 **SFT 参考模型 $\pi^{\text{SFT}}$** 计算逐 token KL 惩罚并与之叠加形成每步奖励 $r(s_t, a_t)$；价值模型 $V_\phi(s_t)$ 估计当前状态未来回报。
-- **② 优势估计与缓存**：对在第 $T$ 步结束的轨迹，令 $V(s_{T+1})=0$。由时序差分误差 $\delta_t = r(s_t, a_t) + \gamma V(s_{t+1}) - V(s_t)$ 计算广义优势估计（GAE）$\hat{A}(s_t, a_t) = \sum_{\ell=0}^{T-t}(\gamma\lambda)^\ell \delta_{t+\ell}$ 与回报目标 $\hat{R}_t = \hat{A}(s_t, a_t) + V(s_t)$ ，连同旧概率存入 Experience Buffer。
-- **③ 联合更新**：从 Buffer 采样 mini-batch，同时最小化三项损失——策略裁剪损失 $-\mathcal{L}^{\text{CLIP}}(\theta)$（决定优化方向）、预训练数据 $x'$ 上的 LM Loss（防止语言能力遗忘）和价值回归 MSE Loss（校准 $V_\phi$），更新后替换 $\pi_{\theta_{\text{old}}}^{\text{RL}}$ 进入下一轮采样。
+- **① 采样与打分**：旧策略 $\pi_{\theta_{\text{old}}}^{\text{RL}}$ 按查询 $x$ 自回归生成回复 $y$（状态 $s_t=(x, y_{<t})$，动作 $a_t=y_t$ ）；奖励模型打分 $r(x,y)$，冻结的 **SFT 参考模型 $\pi^{\text{SFT}}$** 计算逐 token KL 惩罚并与之叠加形成每步奖励 $r(s_t, a_t)$；价值模型 $V_\phi(s_t)$ 估计当前状态未来回报。
+- **② 优势估计与缓存**：对在第 $T$ 步结束的轨迹，令 $V(s_{T+1})=0$。由时序差分误差 $\delta_t = r(s_t, a_t) + \gamma V(s_{t+1}) - V(s_t)$ 计算广义优势估计（GAE） $\hat{A}(s_t, a_t) = \sum_{\ell=0}^{T-t}(\gamma\lambda)^\ell \delta_{t+\ell}$ 与回报目标 $\hat{R}_t = \hat{A}(s_t, a_t) + V(s_t)$ ，连同旧概率存入 Experience Buffer。
+- **③ 联合更新**：从 Buffer 采样 mini-batch，同时最小化三项损失——策略裁剪损失 $-\mathcal{L}^{\text{CLIP}}(\theta)$（决定优化方向）、预训练数据 $x'$ 上的 LM Loss（防止语言能力遗忘）和价值回归 MSE Loss（校准 $V_\phi$ ），更新后替换 $\pi_{\theta_{\text{old}}}^{\text{RL}}$ 进入下一轮采样。
 
 **理论简洁与工程陷阱**
 
@@ -407,7 +407,7 @@ $$
 &= \frac{\pi_\theta(o_{i,t}\mid s_{i,t})}{\pi_{\text{old}}(o_{i,t}\mid s_{i,t})}, \\
 C_{i,t}(\theta,A)
 &= \min\Big(
-\rho_{i,t}(\theta) A,\,
+\rho_{i,t}(\theta) A,
 \operatorname{clip}(\rho_{i,t}(\theta),1-\epsilon,1+\epsilon) A
 \Big).
 \end{aligned}
@@ -419,7 +419,7 @@ $$
 \mathcal{J}_{\text{GRPO}}(\theta)
 = \mathbb{E}\left[
 \frac{1}{G}\sum_{i=1}^G \frac{1}{L_i}\sum_{t=1}^{L_i}
-\Big(C_{i,t}(\theta,\hat A_{i,t})-\beta\,\hat D_{i,t}(\theta)\Big)
+\Big(C_{i,t}(\theta,\hat A_{i,t})-\beta\hat D_{i,t}(\theta)\Big)
 \right].
 $$
 
@@ -427,7 +427,7 @@ $$
 
 $$
 u_{i,t} = \frac{\pi_{\text{ref}}(o_{i,t}\mid s_{i,t})}
-                  {\pi_\theta(o_{i,t}\mid s_{i,t})},
+{\pi_\theta(o_{i,t}\mid s_{i,t})},
 \qquad
 \hat D_{i,t}(\theta) = u_{i,t}-1-\log u_{i,t}.
 $$
@@ -437,7 +437,7 @@ $$
 $$
 \mathbb{E}_{o_{i,t}\sim\pi_\theta(\cdot\mid s)}
 \left[\hat D_{i,t}(\theta)\right]
-= D_{\text{KL}}\left(\pi_\theta(\cdot\mid s)\,\Vert\,\pi_{\text{ref}}(\cdot\mid s)\right).
+= D_{\text{KL}}\left(\pi_\theta(\cdot\mid s)\Vert\pi_{\text{ref}}(\cdot\mid s)\right).
 $$
 
 同一批回复用于多次更新时，旧策略与当前策略可能已经不同。此时直接对旧样本取平均，一般不再是当前策略 KL 的无偏估计。
@@ -456,7 +456,7 @@ $$
 
 **极简代码解读（基于 [nano-aha-moment](https://github.com/McGill-NLP/nano-aha-moment/blob/main/nano_r1_script.py)）**
 
-> **实现说明**：① 下方 `compute_pg_loss` 对应单步严格 on-policy 特例（ $\mu = 1$ 且 $\pi_\theta = \pi_{\theta_{\text{old}}}$ ），此时重要性采样比恒为 $1$；若同一批 rollout 执行多步内循环更新（$\mu > 1$），则需缓存 `old_logps` 并显式加入 PPO 裁剪。② 该代码按 batch 有效回复 token 总数 `total_response_len` 归一化（token 级平均），而非原始 GRPO 公式中的逐序列 $\frac{1}{L_i}$ 平均（该差异与下节长度偏差直接相关）。
+> **实现说明**：① 下方 `compute_pg_loss` 对应单步严格 on-policy 特例（ $\mu = 1$ 且 $\pi_\theta = \pi_{\theta_{\text{old}}}$ ），此时重要性采样比恒为 $1$；若同一批 rollout 执行多步内循环更新（ $\mu > 1$ ），则需缓存 `old_logps` 并显式加入 PPO 裁剪。② 该代码按 batch 有效回复 token 总数 `total_response_len` 归一化（token 级平均），而非原始 GRPO 公式中的逐序列 $\frac{1}{L_i}$ 平均（该差异与下节长度偏差直接相关）。
 
 **1. 策略梯度与 KL 损失（`compute_pg_loss`）**
 
@@ -840,22 +840,22 @@ DeepSeek-R1 沿用 DeepSeekMath 验证有效的 GRPO 框架（图 9，详见 3.3
 
 **Kimi RL：在线镜像下降（OMD）**
 
-设问题为 $x$、标准答案为 $y^{\star}$、思维链与最终回答为 $(z, y)$，可验证奖励 $r(x, y, y^{\star}) \in \{0, 1\}$。与隐式奖励的 DPO 不同，Kimi k1.5 直接在第 $i$ 轮优化 KL 正则化期望奖励：
+设问题为 $x$、标准答案为 $y^{\star}$、思维链与最终回答为 $(z, y)$，可验证奖励 $r(x, y, y^{\star}) \in \lbrace 0,1\rbrace$。与隐式奖励的 DPO 不同，Kimi k1.5 直接在第 $i$ 轮优化 KL 正则化期望奖励：
 
 $$
 \max_{\theta} \mathbb{E}_{(x,y^{\star}) \sim \mathcal{D}} \left[
 \mathbb{E}_{(y,z) \sim \pi_\theta(\cdot\mid x)} \left[ r(x, y, y^{\star}) \right]
-- \tau D_{\text{KL}}\big(\pi_\theta(\cdot\mid x) \,\Vert\, \pi_{\theta_i}(\cdot\mid x)\big)
+{}- \tau D_{\text{KL}}\big(\pi_\theta(\cdot\mid x) \Vert \pi_{\theta_i}(\cdot\mid x)\big)
 \right]
 $$
 
 当 $\tau>0$ 时，在策略分布空间中，该 KL 正则化目标存在唯一的闭式最优策略：
 
 $$
-\pi^{\star}(y, z \mid x) = \frac{1}{Z} \pi_{\theta_i}(y, z \mid x) \exp\!\left(\frac{r(x, y, y^{\star})}{\tau}\right)
+\pi^{\star}(y, z \mid x) = \frac{1}{Z} \pi_{\theta_i}(y, z \mid x) \exp\left(\frac{r(x, y, y^{\star})}{\tau}\right)
 $$
 
-其中配分函数 $Z = \sum_{y', z'} \pi_{\theta_i}(y', z' \mid x)\exp\!\left(\frac{r(x, y', y^{\star})}{\tau}\right)$ 。两边取对数即得最优性条件：
+其中配分函数 $Z = \sum_{y', z'} \pi_{\theta_i}(y', z' \mid x)\exp\left(\frac{r(x, y', y^{\star})}{\tau}\right)$ 。两边取对数即得最优性条件：
 
 $$
 r(x, y, y^{\star}) - \tau \log Z = \tau \log \frac{\pi^{\star}(y, z \mid x)}{\pi_{\theta_i}(y, z \mid x)}
@@ -907,13 +907,13 @@ $\lambda_j$ 的范围是 $[-0.5,0.5]$。答对时，较短的回复获得更高�
 | 算法 | 价值网络与优势估计 | KL 正则形式 | 偏差修正与核心特点 |
 | --- | --- | --- | --- |
 | **PPO** | 需独立 Value Model + GAE | 融入每 token 塑形奖励 $-\beta \cdot \text{KL}$ + 概率比裁剪 | 通用成熟，但显存近似翻倍、工程调参复杂 |
-| **GRPO** | 无价值网络；组内 z-score 优势 | 目标函数显式叠加逐 token Schulman $k_3$ KL 惩罚 | 轻量化契合 RLVR，但存在长度（$1/L_i$）与难度（$1/\text{std}$）偏差 |
-| **Dr. GRPO** | 无价值网络；组内去均值优势（去 $1/\text{std}$） | 原论文 RLVR 配方设 $\beta = 0$ 省去 KL 项（如需约束亦可兼容 $k_3$） | 同时移除逐序列长度归一化 $1/L_i$，修正“越错越长”与极端难度过加权 |
-| **Kimi k1.5 OMD** | 无价值网络；组内去均值基线（$r - \bar{r}$） | 平方对数比正则 $\frac{\tau}{2}\big(\log \frac{\pi_\theta}{\pi_{\theta_i}}\big)^2$ | 以在线镜像下降逼近闭式最优策略，配长度奖励抑过度思考 |
+| **GRPO** | 无价值网络；组内 z-score 优势 | 目标函数显式叠加逐 token Schulman $k_3$ KL 惩罚 | 轻量化契合 RLVR，但存在长度（ $1/L_i$ ）与难度（ $1/\text{std}$ ）偏差 |
+| **Dr. GRPO** | 无价值网络；组内去均值优势（去 $1/\text{std}$ ） | 原论文 RLVR 配方设 $\beta = 0$ 省去 KL 项（如需约束亦可兼容 $k_3$ ） | 同时移除逐序列长度归一化 $1/L_i$，修正“越错越长”与极端难度过加权 |
+| **Kimi k1.5 OMD** | 无价值网络；组内去均值基线（ $r - \bar{r}$ ） | 平方对数比正则 $\frac{\tau}{2}\big(\log \frac{\pi_\theta}{\pi_{\theta_i}}\big)^2$ | 以在线镜像下降逼近闭式最优策略，配长度奖励抑过度思考 |
 
 **采样、验证器与 Scaling 结果**
 
-- **采样策略**：按难度标签由易到难推进，并以正比于 $1 - \text{success\_rate}$ 的概率优先采样未攻克难题。
+- **采样策略**：按难度标签由易到难推进，记答对率为 $p_{\text{success}}$，以正比于 $1 - p_{\text{success}}$ 的概率优先采样未攻克难题。
 - **验证器增强**：代码题基于标准解合成新测试用例；数学题用 800k 样本训练 CoT 奖励模型校验答案等价性。
 - **实验验证**：Kimi k1.5 在推理与多模态基准上与 o1 持平或更优（图 23）；内部小尺寸 long-CoT 实验模型验证了准确率与响应长度随 RL 迭代同步攀升（图 24）；消融实验显示 OMD 在多项推理基准上持续领先离线迭代式的 ReST（图 25）。
 
